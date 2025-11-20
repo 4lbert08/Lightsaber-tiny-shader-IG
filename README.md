@@ -1,30 +1,37 @@
-# ✨ Shader Generativo Tiny (\<512 bytes)
+# Shader Generativo Tiny (<512 bytes)
 
-## Autor y asignatura
+## 👤 Autor y asignatura
 
 **Autor:** Alberto José Rodríguez Ruano  
-**Universidad:** ULPGC - GII (Grado en Ingeniería Informática)  
-**Asignatura:** Informática Gráfica  
+**Universidad:** ULPGC — Grado en Ingeniería Informática  
+**Asignatura:** Informática Gráfica
 
-------------------------------------------------------------------------
+---
 
-## 📌 Motivación del shader
+# Introducción
 
-Este shader nace como un ejercicio de síntesis visual extrema, basado en
-el trabajo realizado en la práctica de la semana 8. Para esta versión
-tiny, el objetivo fue condensar conceptos holográficos y energéticos en
-menos de 512 bytes, asegurando compatibilidad total con *The Book of
-Shaders*.
+Este documento describe en detalle el desarrollo, motivación, funcionamiento interno y optimización de un *shader generativo tiny* cuyo tamaño final es **inferior a 512 bytes**. Este trabajo surge como una evolución de un shader más complejo utilizado en una práctica universitaria (semana 8), adaptado ahora a un formato ultracompacto compatible con *The Book of Shaders* y sistemas GLSL ES 1.0.
 
-Además, la estética del shader se inspira en la energía vibrante de las
-espadas láser de *Star Wars*: el pulso lumínico, la interferencia
-interna y la ligera aberración en los bordes.
+El objetivo principal fue trasladar conceptos visuales avanzados —como patrones energéticos, interferencias, color cycling y aberración cromática— a un fragment shader extremadamente pequeño, sin sacrificar expresividad visual.
 
-------------------------------------------------------------------------
+---
 
-## 🎨 Shader final (\<512 bytes)
+# Motivación artística y conceptual
 
-``` glsl
+La estética utilizada está fuertemente inspirada en:
+
+* La **energía fluctuante** de las espadas láser de *Star Wars*
+* La vibración interna y la turbulencia de plasma
+* La presencia de *scanlines* y distorsiones holográficas
+* El brillo pulsante propio de estructuras energéticas inestables
+
+Todo esto debía quedar condensado en un shader diminuto, optimizado al extremo y sin dependencias adicionales.
+
+---
+
+# Shader final (<512 bytes)
+
+```glsl
 #ifdef GL_ES
 precision mediump float;
 #endif
@@ -44,31 +51,138 @@ gl_FragColor=vec4(c*i*f*(.7+.3*a),1.);
 }
 ```
 
-------------------------------------------------------------------------
+---
 
-## 🧩 Explicación técnica
+# Explicación detallada del shader
 
--   *Stripes* animadas mediante `mod` + `step`
--   Flicker energético doble combinando senoidales rápidas
--   Interferencia vertical tipo *scanlines*
--   *Color cycling* inspirado en variaciones de energía
--   Aberración cromática mínima ajustando canales RGB
--   Optimización extrema para que el shader ocupe \<512 bytes
+## 1. Normalización de coordenadas
 
-------------------------------------------------------------------------
+Se toma la posición del fragmento y se divide entre la resolución:
 
-## 📦 Repositorio del proyecto
+```glsl
+vec2 s = gl_FragCoord.xy / u_resolution;
+```
 
-La versión completa del shader se ha utilizado en este proyecto
+Esto permite trabajar en un sistema independiente de resolución (0–1).
 
-**[Enlace al repositorio](https://github.com/4lbert08/Sitycleta-3d-visualization-IG)**
+---
 
-------------------------------------------------------------------------
+## 2. Generación de *stripes* energéticas
 
-## 📚 Fuentes
+Se combinan `mod` y `step` para obtener líneas activas:
 
--   *The Book of Shaders* (González Vivo & Lowe)\
--   GLSL ES 1.0 Specification\
--   IA Generativa - Chat GPT
--   Estética de las espadas láser de *Star Wars*
+```glsl
+a = step(.6, mod(s.y * 25. - t * 3., 1.));
+```
 
+* `s.y * 25.` → aumenta la frecuencia vertical
+* `mod(…,1.)` → crea repetición
+* `step(.6, …)` → define encendido/apagado visual
+
+El resultado funciona como un “pulso energético” vertical.
+
+---
+
+## 3. Doble *flicker* energético
+
+Se usan dos funciones seno multiplicadas entre sí, cada una modulada de manera independiente:
+
+```glsl
+f = (sin(t*40.)*.05+.95) * (sin(t*23.+s.y*10.)*.05+.95);
+```
+
+Esto produce:
+
+* Un parpadeo rápido (40 Hz)
+* Un parpadeo modulado por posición vertical
+* Ambos contribuyen a un ruido lumínico orgánico
+
+---
+
+## 4. Interferencia tipo *scanline*
+
+```glsl
+i = sin(s.y*40.+t*8.)*.2+.8;
+```
+
+Esto genera líneas horizontales muy finas, simulando pantallas CRT.
+
+---
+
+## 5. Selección y mezcla cromática dinámica
+
+Dos mezclas consecutivas:
+
+```glsl
+vec3 c = mix(vec3(.9,.2,.3), vec3(.1,.6,1.), w);
+c = mix(c, vec3(.8,.9,.2), sin(t*2.+s.y*6.)*.5+.5);
+```
+
+La primera mezcla interpola entre rojo–azul;
+la segunda introduce tonos amarillos dinámicos.
+
+---
+
+## 6. Aberración cromática simplificada
+
+Manipulando ligeramente los canales RGB:
+
+```glsl
+c.r += h;
+c.b -= h*.5;
+```
+
+Esto provoca que los bordes brillantes tengan una separación leve de color, aportando realismo.
+
+---
+
+## 7. Composición final
+
+```glsl
+gl_FragColor = vec4(c * i * f * (.7 + .3 * a), 1.);
+```
+
+Se mezcla:
+
+* Color base
+* Interferencia vertical
+* Flicker energético
+* Stripes activas
+
+El resultado: un efecto energético complejo en muy pocos bytes.
+
+---
+
+# 🛠️ Optimización extrema (<512 bytes)
+
+Para encajar todo dentro del límite se aplicaron diversas técnicas:
+
+* Eliminación de espacios innecesarios
+* Reducción de nombres de variables
+* Sustitución de constantes por equivalentes compactos
+* Uso de valores empíricos en vez de expresiones largas
+* Reutilización de resultados intermedios
+* Evitar declaraciones innecesarias
+* Preferencia por patrones matemáticos simples pero expresivos
+
+El código completo se mantuvo compatible con GLSL ES 1.0, lo que permite usarlo directamente en *The Book of Shaders*, Shadertoy (modo ES), WebGL 1.0, etc.
+
+---
+
+# 📦 Repositorio del proyecto
+
+La versión completa del shader original (no tiny) forma parte del siguiente repositorio:
+
+**[https://github.com/4lbert08/Sitycleta-3d-visualization-IG](https://github.com/4lbert08/Sitycleta-3d-visualization-IG)**
+
+Incluye integración 3D, visualización y aplicación práctica.
+
+---
+
+# 📚 Fuentes y referencias
+
+* *The Book of Shaders* — Patricio González Vivo & Jen Lowe
+* GLSL ES 1.0 Specification
+* Investigaciones propias en efectos energéticos
+* Inspiración visual basada en *Star Wars*
+* IA generativa (ChatGPT) para apoyo en optimización
